@@ -1,0 +1,15 @@
+# 環境、快取
+.venv/
+.cache/
+__pycache__/
+*.pyc
+
+# 模型與第三方引擎（由安裝腳本下載）
+models/
+engines/
+
+# 使用者的影片、專案資料與輸出
+data/
+輸出/
+*.mp4
+*.wav

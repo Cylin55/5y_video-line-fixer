@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>台詞修正工具</title>
+<style>
+:root{
+  --bg:#f3efe6;--panel:#fbf9f3;--line:#ddd6c6;--ink:#1f2a24;--mute:#6f776f;--accent:#2f5d46;--accent-ink:#fff;
+  --soft:#e6efe7;--warn:#b4482f;--warn-soft:#f6e3dc;--wave:#8fa898;--sel:rgba(180,72,47,.18);--ref:rgba(47,93,70,.16);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#161a18;--panel:#1e2421;--line:#333c37;--ink:#e9ece6;--mute:#98a39b;--accent:#6fb590;--accent-ink:#0f1512;
+  --soft:#25322b;--warn:#e58a70;--warn-soft:#3a2620;--wave:#5d7568;--sel:rgba(229,138,112,.25);--ref:rgba(111,181,144,.2);
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:.04em}
+header .sp{flex:1}
+button,select,input,textarea{font:inherit;color:inherit}
+button{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 14px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+button.small{padding:3px 9px;font-size:13px}
+button.ghost{background:transparent}
+select,input[type=number],textarea{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 10px}
+textarea{width:100%;resize:vertical;min-height:58px;font-size:16px}
+textarea:focus,input:focus,select:focus{outline:2px solid var(--accent);outline-offset:-1px}
+main{display:grid;grid-template-columns:minmax(260px,380px) minmax(0,1fr);gap:18px;padding:18px 20px;max-width:1500px;margin:0 auto}
+@media (max-width:900px){main{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.card h2{font-size:14px;margin:0 0 10px;color:var(--mute);font-weight:600;letter-spacing:.06em}
+video{width:100%;max-height:62vh;background:#000;border-radius:10px;display:block}
+.now{font-size:13px;color:var(--mute);margin:8px 0 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tag{display:inline-block;padding:1px 9px;border-radius:99px;background:var(--soft);font-size:12px}
+.tag.warn{background:var(--warn-soft);color:var(--warn)}
+#wave{width:100%;height:96px;display:block;border-radius:8px;background:var(--bg);cursor:crosshair;touch-action:none}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.segs{max-height:38vh;overflow:auto;margin:0;padding:0;list-style:none}
+.segs li{display:flex;gap:10px;padding:8px 10px;border-radius:9px;cursor:pointer;align-items:baseline}
+.segs li:hover{background:var(--soft)}
+.segs li.on{background:var(--soft);outline:1.5px solid var(--accent)}
+.segs .t{font:12px ui-monospace,Consolas,monospace;color:var(--mute);white-space:nowrap}
+.segs .old{text-decoration:line-through;color:var(--mute);margin-right:6px}
+.segs .new{color:var(--accent);font-weight:600}
+label{font-size:13px;color:var(--mute);display:block;margin:10px 0 4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:700px){.grid2{grid-template-columns:1fr}}
+.cands{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:12px}
+.cand{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg)}
+.cand.playing{border-color:var(--accent)}
+.cand b{font-size:17px}
+.cand p{margin:6px 0;font-size:13px;color:var(--mute)}
+.heard.ok{color:var(--accent)}.heard.bad{color:var(--warn)}
+.hint{font-size:13px;color:var(--mute)}
+.err{color:var(--warn);font-size:14px;margin-top:8px}
+#drop{border:2px dashed var(--line);border-radius:16px;padding:60px 20px;text-align:center;margin:40px auto;max-width:640px;background:var(--panel)}
+#drop.over{border-color:var(--accent);background:var(--soft)}
+#drop h2{margin:0 0 8px;font-size:20px}
+.bar{height:6px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;width:35%;background:var(--accent);border-radius:9px;animation:slide 1.3s infinite ease-in-out}
+@keyframes slide{0%{margin-left:-35%}100%{margin-left:100%}}
+a{color:var(--accent)}
+.hide{display:none!important}
+.num{width:92px}
+.plist{list-style:none;padding:0;margin:14px 0 0;text-align:left}
+.plist li{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:9px}
+.plist li:hover{background:var(--soft)}
+.plist a{flex:1;cursor:pointer;color:inherit;text-decoration:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>台詞修正工具</h1>
+  <span id="pname" class="hint"></span>
+  <span class="sp"></span>
+  <span id="status" class="hint"></span>
+  <button id="btnHome" class="ghost hide">換一支影片</button>
+  <button id="btnExport" class="primary hide">輸出修正版影片</button>
+</header>
+
+<section id="home">
+  <div id="drop">
+    <h2>把影片拖到這裡</h2>
+    <p class="hint">或 <button id="pick">選擇檔案</button>　支援 MP4、MOV、MKV，20 分鐘以內</p>
+    <input id="file" type="file" accept="video/*,audio/*,.mkv" class="hide">
+    <div id="importing" class="hide"><p id="importStage"></p><div class="bar"><i></i></div></div>
+    <p id="homeErr" class="err"></p>
+    <ul id="plist" class="plist"></ul>
+  </div>
+</section>
+
+<main id="work" class="hide">
+  <div>
+    <div class="card">
+      <video id="video" controls playsinline></video>
+      <p class="now"><span>目前聽的是：</span><span id="nowTag" class="tag">目前版本</span>
+        <button class="small" id="btnOrig">聽原始</button><button class="small" id="btnCur">聽目前版本</button></p>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h2>已套用的修正</h2>
+      <div id="edits" class="hint">還沒有修正任何一句。</div>
+      <p id="exportMsg" class="hint"></p>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <h2>聲音波形　<span class="hint" style="font-weight:400">拖曳可重新框選範圍，拖紅色兩側邊線可微調</span></h2>
+      <canvas id="wave"></canvas>
+      <div class="row" style="margin-top:8px">
+        <button class="small" id="zoomSel">放大選取處</button><button class="small" id="zoomAll">看全片</button>
+        <span class="sp" style="flex:1"></span>
+        <span class="hint">開始</span><input id="tStart" class="num" type="number" step="0.01" min="0">
+        <span class="hint">結束</span><input id="tEnd" class="num" type="number" step="0.01" min="0">
+        <button class="small" id="playSel">▶ 播放選取</button>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h2>台詞（點一句來修正）</h2>
+      <ul id="segs" class="segs"></ul>
+      <div class="row" style="margin-top:6px"><button class="small" id="addSeg">＋ 把目前框選範圍加成一句</button>
+        <button class="small" id="delSeg">刪除這句</button></div>
+    </div>
+
+    <div class="card" style="margin-top:14px" id="editor">
+      <h2>修正這一句</h2>
+      <div class="grid2">
+        <div><label>影片裡實際說的（要和聲音一字不差；多寫的字會被唸進新句子裡）</label><textarea id="refText"></textarea></div>
+        <div><label>要改成</label><textarea id="newText" placeholder="輸入正確的台詞"></textarea></div>
+      </div>
+      <label>音色參考（要和這句是同一個人）</label>
+      <div class="row">
+        <select id="refSel" style="max-width:100%;flex:1"></select>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <label style="margin:0;display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" id="keepBg" checked>保留背景音</label>
+        <label style="margin:0;display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" id="fit" checked>貼合原句長度（對嘴較準）</label>
+        <span style="flex:1"></span>
+        <span class="hint">模型</span><select id="ttsModel"></select>
+        <button id="btnGen" class="primary">生成兩個版本</button>
+      </div>
+      <p id="zhuyinHint" class="hint hide">BreezyVoice 可指定讀音：在字後面加注音，例如「銀行[:ㄏㄤ2]」（聲調用數字 1–5）。</p>
+      <div id="genBusy" class="hide"><p id="genStage" class="hint"></p><div class="bar"><i></i></div></div>
+      <p id="genErr" class="err"></p>
+      <div id="cands" class="cands"></div>
+    </div>
+  </div>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const api=async(url,opt={})=>{
+  if(opt.json){opt.body=JSON.stringify(opt.json);opt.headers={'Content-Type':'application/json'};opt.method=opt.method||'POST'}
+  const r=await fetch(url,opt);
+  if(!r.ok){let m=r.statusText;try{const j=await r.json();m=typeof j.detail==='string'?j.detail:JSON.stringify(j.detail)}catch(e){}throw new Error(m)}
+  return r.json();
+};
+const fmt=t=>{const m=Math.floor(t/60),s=(t%60).toFixed(2).padStart(5,'0');return m+':'+s};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let P=null,sel={start:0,end:1},curSeg=null,view={a:0,b:1},cands=[],stopAt=null,playingCand=null;
+const video=$('video');
+
+/* ---------- 首頁 ---------- */
+async function loadHome(){
+  $('home').classList.remove('hide');$('work').classList.add('hide');
+  ['btnHome','btnExport'].forEach(i=>$(i).classList.add('hide'));$('pname').textContent='';
+  try{
+    const h=await api('/api/health');
+    const miss=Object.entries(h.models).filter(([k,v])=>!v).map(([k])=>k);
+    $('status').textContent=(h.gpu?'顯卡：'+h.gpu:'使用 CPU（較慢）')+(miss.length?'　⚠ 尚未下載：'+miss.join('、'):'');
+    const names={'0.6B':'Qwen 0.6B（音色較像）','1.7B':'Qwen 1.7B（咬字較準）','BreezyVoice':'BreezyVoice（台灣口音）'};
+    const keepM=localStorage.getItem('ttsModel')||$('ttsModel').value;
+    $('ttsModel').innerHTML=h.tts.map(m=>`<option value="${m}">${names[m]||m}</option>`).join('');
+    if(h.tts.includes(keepM))$('ttsModel').value=keepM;
+    hintZ();
+    const list=await api('/api/projects');
+    $('plist').innerHTML=list.length?'<li class="hint">之前處理過的影片</li>'+list.map(p=>`<li><a data-id="${p.id}">${esc(p.name)}　<span class="hint">${fmt(p.duration)}・已修正 ${p.edits} 句</span></a><button class="small" data-del="${p.id}">刪除</button></li>`).join(''):'';
+  }catch(e){$('homeErr').textContent=e.message}
+}
+$('plist').onclick=async e=>{
+  const a=e.target.closest('[data-id]'),d=e.target.closest('[data-del]');
+  if(d){if(confirm('確定刪除這個專案與它的暫存檔？（已輸出的影片不受影響）')){await api('/api/projects/'+d.dataset.del,{method:'DELETE'});loadHome()}}
+  else if(a)openProject(a.dataset.id);
+};
+$('pick').onclick=()=>$('file').click();
+$('file').onchange=e=>e.target.files[0]&&upload(e.target.files[0]);
+const drop=$('drop');
+['dragover','dragenter'].forEach(n=>drop.addEventListener(n,e=>{e.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(n=>drop.addEventListener(n,e=>{e.preventDefault();drop.classList.remove('over')}));
+drop.addEventListener('drop',e=>e.dataTransfer.files[0]&&upload(e.dataTransfer.files[0]));
+async function upload(file){
+  $('homeErr').textContent='';$('importing').classList.remove('hide');$('importStage').textContent='上傳中…';
+  try{
+    const job=await api('/api/projects?name='+encodeURIComponent(file.name),{method:'POST',body:file});
+    const done=await waitJob(job.id,s=>$('importStage').textContent=s+'…（第一次會載入模型，請稍候）');
+    await openProject(done.result.project_id);
+  }catch(e){$('homeErr').textContent=e.message}
+  $('importing').classList.add('hide');$('file').value='';
+}
+async function waitJob(id,onStage){
+  for(;;){
+    const j=await api('/api/jobs/'+id);onStage&&onStage(j.stage,j);
+    if(j.status==='done')return j;
+    if(j.status==='error')throw new Error(j.error);
+    await new Promise(r=>setTimeout(r,700));
+  }
+}
+
+/* ---------- 專案 ---------- */
+async function openProject(id){
+  P=await api('/api/projects/'+id);
+  $('home').classList.add('hide');$('work').classList.remove('hide');
+  ['btnHome','btnExport'].forEach(i=>$(i).classList.remove('hide'));
+  $('pname').textContent=P.name;view={a:0,b:P.duration};cands=[];$('cands').innerHTML='';$('exportMsg').textContent='';
+  setSource('current');renderSegs();renderEdits();
+  if(P.segments.length)pickSeg(P.segments[0].id,false);else{sel={start:0,end:Math.min(2,P.duration)};syncSel()}
+}
+function setSource(kind,cand){
+  const t=video.currentTime||0;let src,label;
+  if(kind==='orig'){src=`/api/projects/${P.id}/original.mp4`;label='原始影片'}
+  else if(kind==='cand'){src=`/api/projects/${P.id}/cands/${cand.id}/preview.mp4`;label='試聽版本 '+cand.label}
+  else{src=`/api/projects/${P.id}/current.mp4?rev=${P.rev}`;label='目前版本'}
+  playingCand=kind==='cand'?cand.id:null;
+  $('nowTag').textContent=label;$('nowTag').className='tag'+(kind==='cand'?' warn':'');
+  if(video.dataset.src!==src){video.dataset.src=src;video.src=src;video.currentTime=t}
+  document.querySelectorAll('.cand').forEach(c=>c.classList.toggle('playing',c.dataset.id===playingCand));
+}
+function playRange(a,b){
+  stopAt=b;const go=()=>{video.currentTime=Math.max(0,a);video.play()};
+  if(video.readyState>=1)go();else video.addEventListener('loadedmetadata',go,{once:true});
+}
+video.addEventListener('timeupdate',()=>{if(stopAt!==null&&video.currentTime>=stopAt){video.pause();stopAt=null}drawWave()});
+video.addEventListener('seeking',()=>{if(stopAt!==null&&video.currentTime>stopAt)stopAt=null});
+$('btnOrig').onclick=()=>{setSource('orig');playRange(sel.start-1,sel.end+1)};
+$('btnCur').onclick=()=>{setSource('current');playRange(sel.start-1,sel.end+1)};
+$('playSel').onclick=()=>playRange(sel.start,sel.end);
+$('btnHome').onclick=()=>{video.pause();loadHome()};
+
+/* ---------- 台詞清單 ---------- */
+function renderSegs(){
+  $('segs').innerHTML=P.segments.map(g=>`<li data-id="${g.id}" class="${curSeg===g.id?'on':''}"><span class="t">${fmt(g.start)}</span><span>${g.fixed?`<span class="old">${esc(g.text)}</span><span class="new">${esc(g.fixed)}</span>`:esc(g.text)||'<span class="hint">（空白）</span>'}</span></li>`).join('')||'<li class="hint">沒有辨識到台詞，可在波形上框選後自行加入。</li>';
+  const opts=['<option value="">這一句本身</option>'].concat(P.segments.filter(g=>g.end-g.start>=1.5).map(g=>`<option value="${g.id}">${fmt(g.start)}　${esc(g.text.slice(0,28))}（${(g.end-g.start).toFixed(1)} 秒）</option>`));
+  const keep=$('refSel').value;$('refSel').innerHTML=opts.join('');$('refSel').value=keep;
+}
+$('segs').onclick=e=>{const li=e.target.closest('li[data-id]');if(li)pickSeg(li.dataset.id,true)};
+function pickSeg(id,play){
+  const g=P.segments.find(x=>x.id===id);if(!g)return;
+  curSeg=id;sel={start:g.start,end:g.end};$('refText').value=g.text;$('newText').value=g.fixed||g.text;
+  $('refSel').value='';cands=[];$('cands').innerHTML='';$('genErr').textContent='';
+  const pad=Math.max(2,(g.end-g.start));view={a:Math.max(0,g.start-pad),b:Math.min(P.duration,g.end+pad)};
+  syncSel();renderSegs();
+  if(play){setSource('current');playRange(g.start,g.end)}else video.currentTime=g.start;
+}
+function syncSel(){$('tStart').value=sel.start.toFixed(2);$('tEnd').value=sel.end.toFixed(2);drawWave()}
+let saveTimer=null;
+function saveSeg(){
+  if(!curSeg)return;const g=P.segments.find(x=>x.id===curSeg);if(!g)return;
+  g.start=sel.start;g.end=sel.end;g.text=$('refText').value.trim();
+  clearTimeout(saveTimer);saveTimer=setTimeout(()=>api(`/api/projects/${P.id}/segments/${g.id}`,{method:'PUT',json:{start:g.start,end:g.end,text:g.text}}).catch(()=>{}),500);
+}
+$('refText').addEventListener('input',()=>{saveSeg();renderSegs()});
+['tStart','tEnd'].forEach(i=>$(i).onchange=()=>{
+  let a=+$('tStart').value,b=+$('tEnd').value;a=Math.max(0,Math.min(a,P.duration));b=Math.max(a+.1,Math.min(b,P.duration));
+  sel={start:a,end:b};syncSel();saveSeg()});
+$('addSeg').onclick=async()=>{
+  const g=await api(`/api/projects/${P.id}/segments`,{json:{start:sel.start,end:sel.end,text:''}});
+  P.segments.push(g);P.segments.sort((x,y)=>x.start-y.start);pickSeg(g.id,false);$('refText').focus();
+};
+$('delSeg').onclick=async()=>{
+  if(!curSeg||!confirm('從清單刪除這句？（不會改到影片）'))return;
+  await api(`/api/projects/${P.id}/segments/${curSeg}`,{method:'DELETE'});
+  P.segments=P.segments.filter(g=>g.id!==curSeg);curSeg=null;renderSegs();
+};
+
+/* ---------- 波形 ---------- */
+const cv=$('wave'),cx=cv.getContext('2d');
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function drawWave(){
+  if(!P)return;const r=cv.getBoundingClientRect(),dpr=devicePixelRatio||1;
+  if(cv.width!==Math.round(r.width*dpr)){cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr)}
+  const W=cv.width,H=cv.height,x=t=>(t-view.a)/(view.b-view.a)*W;
+  cx.clearRect(0,0,W,H);
+  const ref=refRange();
+  if(ref&&$('refSel').value){cx.fillStyle=css('--ref');cx.fillRect(x(ref[0]),0,x(ref[1])-x(ref[0]),H)}
+  cx.fillStyle=css('--sel');cx.fillRect(x(sel.start),0,x(sel.end)-x(sel.start),H);
+  cx.fillStyle=css('--wave');
+  const pk=P.peaks,n=pk.length,max=Math.max(.05,...pk);
+  for(let px=0;px<W;px+=2*dpr){
+    const t0=view.a+(px/W)*(view.b-view.a),t1=view.a+((px+2*dpr)/W)*(view.b-view.a);
+    let i0=Math.floor(t0/P.duration*n),i1=Math.max(i0+1,Math.ceil(t1/P.duration*n)),m=0;
+    for(let i=Math.max(0,i0);i<Math.min(n,i1);i++)if(pk[i]>m)m=pk[i];
+    const h=Math.max(1,m/max*H*.9);cx.fillRect(px,(H-h)/2,1.4*dpr,h);
+  }
+  for(const e of P.edits){cx.fillStyle=css('--accent');cx.fillRect(x(e.start),H-4*dpr,x(e.slot_end)-x(e.start),4*dpr)}
+  cx.fillStyle=css('--warn');cx.fillRect(x(sel.start)-dpr,0,2*dpr,H);cx.fillRect(x(sel.end)-dpr,0,2*dpr,H);
+  cx.fillStyle=css('--ink');cx.fillRect(x(video.currentTime),0,1.5*dpr,H);
+}
+let drag=null;
+const tAt=e=>{const r=cv.getBoundingClientRect();return Math.max(0,Math.min(P.duration,view.a+(e.clientX-r.left)/r.width*(view.b-view.a)))};
+cv.addEventListener('pointerdown',e=>{
+  const t=tAt(e),tol=(view.b-view.a)/cv.getBoundingClientRect().width*8;cv.setPointerCapture(e.pointerId);
+  if(Math.abs(t-sel.start)<tol)drag={k:'a'};else if(Math.abs(t-sel.end)<tol)drag={k:'b'};else drag={k:'new',t0:t,moved:false};
+});
+cv.addEventListener('pointermove',e=>{
+  if(!drag)return;const t=tAt(e);
+  if(drag.k==='a')sel.start=Math.min(t,sel.end-.1);
+  else if(drag.k==='b')sel.end=Math.max(t,sel.start+.1);
+  else if(Math.abs(t-drag.t0)>(view.b-view.a)/200){drag.moved=true;sel={start:Math.min(t,drag.t0),end:Math.max(t,drag.t0)}}
+  syncSel();
+});
+cv.addEventListener('pointerup',e=>{
+  if(!drag)return;
+  if(drag.k==='new'&&!drag.moved){video.currentTime=tAt(e)}
+  else{if(sel.end-sel.start<.1)sel.end=sel.start+.1;if(drag.k==='new'){curSeg=null;renderSegs()}else saveSeg();syncSel()}
+  drag=null;
+});
+$('zoomAll').onclick=()=>{view={a:0,b:P.duration};drawWave()};
+$('zoomSel').onclick=()=>{const p=Math.max(1.5,sel.end-sel.start);view={a:Math.max(0,sel.start-p),b:Math.min(P.duration,sel.end+p)};drawWave()};
+addEventListener('resize',drawWave);
+
+/* ---------- 生成 ---------- */
+function refRange(){
+  const id=$('refSel').value;if(!id)return [sel.start,sel.end];
+  const g=P.segments.find(x=>x.id===id);return g?[g.start,g.end]:[sel.start,sel.end];
+}
+$('refSel').onchange=drawWave;
+const hintZ=()=>$('zhuyinHint').classList.toggle('hide',$('ttsModel').value!=='BreezyVoice');
+$('ttsModel').onchange=()=>{hintZ();try{localStorage.setItem('ttsModel',$('ttsModel').value)}catch(e){}};
+$('btnGen').onclick=async()=>{
+  $('genErr').textContent='';
+  const id=$('refSel').value,g=id&&P.segments.find(x=>x.id===id),[ra,rb]=refRange();
+  const refText=g?g.text:$('refText').value.trim(),newText=$('newText').value.trim();
+  if(!newText)return $('genErr').textContent='請輸入要改成的台詞。';
+  if(!refText)return $('genErr').textContent='請填寫影片裡實際說的台詞（音色參考需要）。';
+  if(rb-ra<1)return $('genErr').textContent='這句太短（不到 1 秒）不適合當音色參考，請在「音色參考」選同一個人較長的另一句。';
+  $('btnGen').disabled=true;$('genBusy').classList.remove('hide');
+  try{
+    const job=await api(`/api/projects/${P.id}/generate`,{json:{start:sel.start,end:sel.end,ref_start:ra,ref_end:rb,ref_text:refText,new_text:newText,keep_bg:$('keepBg').checked,fit:$('fit').checked,count:2,segment_id:curSeg,model:$('ttsModel').value}});
+    const done=await waitJob(job.id,s=>$('genStage').textContent=s+'…');
+    const base=cands.length;done.result.candidates.forEach((c,i)=>{c.label=String.fromCharCode(65+base+i);cands.push(c)});
+    renderCands();
+  }catch(e){$('genErr').textContent=e.message}
+  $('btnGen').disabled=false;$('genBusy').classList.add('hide');$('btnGen').textContent='再生成兩個版本';
+};
+const norm=s=>s.replace(/\[:[^\]]*\]/g,'').replace(/[\s，。！？、,.!?…「」『』~～\-—]/g,'');
+function renderCands(){
+  $('cands').innerHTML=cands.map(c=>{
+    const ok=norm(c.heard)===norm(c.new_text);
+    return `<div class="cand ${playingCand===c.id?'playing':''}" data-id="${c.id}"><div class="row"><b>版本 ${c.label}</b><span style="flex:1"></span><span class="hint">${c.model||''}・${c.duration.toFixed(2)} 秒</span></div>
+    <p>聽起來像：<span class="heard ${ok?'ok':'bad'}">${esc(c.heard||'（無法辨識）')}</span> ${ok?'✓':'<span class="tag warn">和目標不同，請仔細聽</span>'}</p>
+    ${c.tempo!==1?`<p>語速調整為 ${c.tempo>1?'加快':'放慢'} ${Math.round(Math.abs(c.tempo-1)*100)}%</p>`:''}
+    ${c.note?`<p class="heard bad">${esc(c.note)}</p>`:''}
+    <div class="row"><button data-act="play">▶ 試聽</button><button data-act="apply" class="primary">套用這版</button>
+    <a href="/api/projects/${P.id}/cands/${c.id}/voice.wav" download="修正台詞_${c.label}.wav" class="hint">下載這句</a></div></div>`}).join('');
+}
+$('cands').onclick=async e=>{
+  const b=e.target.closest('button[data-act]');if(!b)return;
+  const c=cands.find(x=>x.id===b.closest('.cand').dataset.id);
+  if(b.dataset.act==='play'){setSource('cand',c);playRange(c.start-1.2,c.slot_end+1)}
+  else{
+    b.disabled=true;
+    try{P=await api(`/api/projects/${P.id}/apply`,{json:{cand_id:c.id}});renderSegs();renderEdits();setSource('current');playRange(c.start-1.2,c.slot_end+1)}
+    catch(err){$('genErr').textContent=err.message}
+    b.disabled=false;
+  }
+};
+
+/* ---------- 已套用／輸出 ---------- */
+function renderEdits(){
+  $('edits').innerHTML=P.edits.length?P.edits.map(e=>`<div class="row" style="margin:6px 0"><span class="t tag">${fmt(e.start)}</span><span style="flex:1;color:var(--ink)">${esc(e.new_text)}</span><button class="small" data-play="${e.id}">▶</button><button class="small" data-undo="${e.id}">還原</button></div>`).join(''):'還沒有修正任何一句。';
+  drawWave();
+}
+$('edits').onclick=async e=>{
+  const u=e.target.closest('[data-undo]'),p=e.target.closest('[data-play]');
+  if(p){const x=P.edits.find(k=>k.id===p.dataset.play);setSource('current');playRange(x.start-1,x.slot_end+1)}
+  if(u){P=await api(`/api/projects/${P.id}/edits/${u.dataset.undo}`,{method:'DELETE'});renderSegs();renderEdits();setSource('current')}
+};
+$('btnExport').onclick=async()=>{
+  $('btnExport').disabled=true;$('exportMsg').textContent='輸出中…';
+  try{
+    const r=await api(`/api/projects/${P.id}/export`,{method:'POST'});
+    $('exportMsg').innerHTML=`已輸出：<b>${esc(r.file)}</b>（另附純聲音 WAV）<br><a href="${r.url}" download>下載</a>　<a href="#" id="openOut">開啟輸出資料夾</a>`;
+    $('openOut').onclick=ev=>{ev.preventDefault();api('/api/open-output',{method:'POST'})};
+  }catch(e){$('exportMsg').textContent='輸出失敗：'+e.message}
+  $('btnExport').disabled=false;
+};
+loadHome();
+</script>
+</body>
+</html>

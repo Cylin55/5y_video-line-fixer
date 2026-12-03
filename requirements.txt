@@ -1,0 +1,15 @@
+--extra-index-url https://download.pytorch.org/whl/cu128
+torch==2.8.0+cu128
+torchaudio==2.8.0+cu128
+qwen-tts==0.1.1
+transformers==4.57.3
+demucs==4.1.0
+faster-whisper==1.2.1
+ctranslate2==4.9.0
+fastapi==0.163.1
+uvicorn==0.54.0
+python-multipart==0.0.33
+soundfile==0.14.0
+scipy==1.18.1
+opencc-python-reimplemented==0.1.7
+huggingface-hub==0.36.2
